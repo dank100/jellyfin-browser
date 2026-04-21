@@ -1,0 +1,8 @@
+{
+  "name": "Jellyfin Browser",
+  "content_in_root": false,
+  "domains": ["jellyfin_browser"],
+  "country": ["DK"],
+  "iot_class": "local_polling",
+  "render_readme": true
+}
