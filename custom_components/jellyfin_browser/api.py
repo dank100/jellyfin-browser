@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 
 from aiohttp import ClientError, ClientResponseError, ClientSession
 
@@ -101,6 +101,10 @@ class JellyfinClient:
     async def async_get_public_info(self) -> dict[str, Any]:
         """Fetch public server information."""
         return await self.async_get_json("/System/Info/Public")
+
+    async def async_get_item(self, item_id: str) -> dict[str, Any]:
+        """Fetch details for a single item."""
+        return await self.async_get_json(f"/Items/{item_id}")
 
     async def async_get_all_items(
         self,
@@ -199,6 +203,32 @@ class JellyfinClient:
     async def async_get_guide_info(self) -> dict[str, Any]:
         """Fetch guide metadata."""
         return await self.async_get_json("/LiveTv/GuideInfo")
+
+    def build_stream_url(self, item: dict[str, Any]) -> tuple[str, str]:
+        """Build a direct stream URL for Chromecast-style playback."""
+        item_id = item["Id"]
+        item_type = item.get("Type")
+
+        if item_type == "LiveTvProgram" and item.get("ChannelId"):
+            item_id = item["ChannelId"]
+            item_type = "LiveTvChannel"
+
+        if item_type in {"LiveTvChannel"}:
+            path = f"/Videos/{item_id}/live.m3u8"
+            media_type = "application/vnd.apple.mpegurl"
+        elif item_type in {"Movie", "Episode", "Video"}:
+            path = f"/Videos/{item_id}/master.m3u8"
+            media_type = "application/vnd.apple.mpegurl"
+        elif item_type in {"Audio"}:
+            path = f"/Audio/{item_id}/master.m3u8"
+            media_type = "application/vnd.apple.mpegurl"
+        else:
+            raise JellyfinApiError(
+                f"Item type '{item_type}' is not directly castable. Use a playable item like Movie, Episode, Video, Audio, or LiveTvChannel."
+            )
+
+        query = urlencode({"api_key": self._api_key, "static": "false"})
+        return f"{urljoin(self._server_url, path.lstrip('/'))}?{query}", media_type
 
     async def async_play_media(
         self,

@@ -28,6 +28,30 @@ The setup wizard asks for:
 - `jellyfin_browser.get_live_tv_channels`
 - `jellyfin_browser.get_live_tv_programs`
 - `jellyfin_browser.play_on_device`
+- `jellyfin_browser.play_on_home_assistant_device`
+
+## Google Cast
+For Chromecast and other Home Assistant `media_player` targets, use `jellyfin_browser.play_on_home_assistant_device`.
+
+Example:
+
+```yaml
+action: jellyfin_browser.play_on_home_assistant_device
+target:
+  entity_id: media_player.living_room_tv
+data:
+  item_id: "YOUR_JELLYFIN_ITEM_OR_CHANNEL_ID"
+```
+
+## Dashboard Idea
+One simple Lovelace approach is:
+- an `entities` card showing your Google Cast `media_player.*` entities
+- a Markdown or button card listing favorite channel/item ids
+- a script or action button that calls `jellyfin_browser.play_on_home_assistant_device`
+
+This integration does not yet ship a custom browse card, but the new direct-play service is designed so you can build a dashboard around normal Home Assistant buttons, scripts, and helpers.
+
+A ready-to-edit Lovelace example is included at [examples/lovelace_cast_example.yaml](/Users/dkr/RiderProjects/direct-puma-cache-api/jellyfin-browser/examples/lovelace_cast_example.yaml).
 
 ## Notes
 - Remote playback depends on Jellyfin clients that report `SupportsRemoteControl`.

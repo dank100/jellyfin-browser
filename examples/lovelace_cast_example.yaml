@@ -1,0 +1,39 @@
+title: Jellyfin Cast
+views:
+  - title: Jellyfin Cast
+    path: jellyfin-cast
+    cards:
+      - type: markdown
+        content: >
+          ## Jellyfin Cast
+
+          1. Pick a Google Cast device below.
+          2. Use the channel or item buttons.
+          3. Replace the example `item_id` values with your own Jellyfin ids.
+
+      - type: entities
+        title: Cast Targets
+        entities:
+          - media_player.living_room_tv
+          - media_player.bedroom_speaker
+
+      - type: vertical-stack
+        cards:
+          - type: button
+            name: Play Channel 1 on Living Room TV
+            icon: mdi:television-play
+            tap_action:
+              action: call-service
+              service: jellyfin_browser.play_on_home_assistant_device
+              service_data:
+                item_id: "REPLACE_WITH_CHANNEL_ID"
+                media_player_entity_id: media_player.living_room_tv
+          - type: button
+            name: Play Favorite Movie on Living Room TV
+            icon: mdi:movie-play
+            tap_action:
+              action: call-service
+              service: jellyfin_browser.play_on_home_assistant_device
+              service_data:
+                item_id: "REPLACE_WITH_MOVIE_ID"
+                media_player_entity_id: media_player.living_room_tv

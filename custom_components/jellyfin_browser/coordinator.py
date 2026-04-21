@@ -123,3 +123,7 @@ class JellyfinBrowserCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             end=end,
             limit=limit,
         )
+
+    async def async_get_item(self, item_id: str) -> dict[str, Any]:
+        """Fetch one item by id on demand."""
+        return await self.client.async_get_item(item_id)

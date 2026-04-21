@@ -7,6 +7,12 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.components.media_player import (
+    ATTR_MEDIA_CONTENT_ID,
+    ATTR_MEDIA_CONTENT_TYPE,
+    DOMAIN as MEDIA_PLAYER_DOMAIN,
+    SERVICE_PLAY_MEDIA,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
@@ -21,6 +27,7 @@ from .const import (
     ATTR_ITEM_ID,
     ATTR_ITEM_TYPES,
     ATTR_LIMIT,
+    ATTR_MEDIA_PLAYER_ENTITY_ID,
     ATTR_SEARCH,
     ATTR_SESSION_ID,
     ATTR_START,
@@ -30,6 +37,7 @@ from .const import (
     SERVICE_GET_DEVICES,
     SERVICE_GET_LIVE_TV_CHANNELS,
     SERVICE_GET_LIVE_TV_PROGRAMS,
+    SERVICE_PLAY_ON_HOME_ASSISTANT_DEVICE,
     SERVICE_PLAY_ON_DEVICE,
     SERVICE_REFRESH,
 )
@@ -133,6 +141,36 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         await coordinator.client.async_play_media(session_id, call.data[ATTR_ITEM_ID])
         await coordinator.async_request_refresh()
 
+    async def async_handle_play_on_home_assistant_device(call: ServiceCall) -> None:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        entity_ids = _resolve_target_entity_ids(call)
+        if not entity_ids:
+            if call.data.get(ATTR_MEDIA_PLAYER_ENTITY_ID):
+                entity_ids = [call.data[ATTR_MEDIA_PLAYER_ENTITY_ID]]
+            else:
+                raise HomeAssistantError("Target a Home Assistant media_player or provide media_player_entity_id.")
+
+        item = await coordinator.async_get_item(call.data[ATTR_ITEM_ID])
+        stream_url, media_type = coordinator.client.build_stream_url(item)
+
+        await hass.services.async_call(
+            MEDIA_PLAYER_DOMAIN,
+            SERVICE_PLAY_MEDIA,
+            {
+                ATTR_MEDIA_CONTENT_ID: stream_url,
+                ATTR_MEDIA_CONTENT_TYPE: media_type,
+                "extra": {
+                    "metadata": {
+                        "metadataType": 0,
+                        "title": item.get("Name"),
+                        "images": [],
+                    }
+                },
+            },
+            target={"entity_id": entity_ids},
+            blocking=True,
+        )
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_REFRESH,
@@ -201,6 +239,18 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             }
         ),
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PLAY_ON_HOME_ASSISTANT_DEVICE,
+        async_handle_play_on_home_assistant_device,
+        schema=vol.Schema(
+            {
+                vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+                vol.Optional(ATTR_MEDIA_PLAYER_ENTITY_ID): cv.entity_id,
+                vol.Required(ATTR_ITEM_ID): cv.string,
+            }
+        ),
+    )
 
 
 def _get_coordinator(hass: HomeAssistant, config_entry_id: str | None) -> JellyfinBrowserCoordinator:
@@ -221,11 +271,9 @@ def _get_coordinator(hass: HomeAssistant, config_entry_id: str | None) -> Jellyf
 
 
 def _resolve_session_id_from_entity(hass: HomeAssistant, call: ServiceCall) -> str | None:
-    entity_ids = call.data.get("entity_id")
+    entity_ids = _resolve_target_entity_ids(call)
     if not entity_ids:
         return None
-    if isinstance(entity_ids, str):
-        entity_ids = [entity_ids]
 
     registry = async_get_entity_registry(hass)
     for entity_id in entity_ids:
@@ -237,6 +285,15 @@ def _resolve_session_id_from_entity(hass: HomeAssistant, call: ServiceCall) -> s
             continue
         return unique_id.rsplit("_", 1)[-1]
     return None
+
+
+def _resolve_target_entity_ids(call: ServiceCall) -> list[str]:
+    entity_ids = call.data.get("entity_id")
+    if not entity_ids:
+        return []
+    if isinstance(entity_ids, str):
+        return [entity_ids]
+    return list(entity_ids)
 
 
 def _serialize_item(item: dict[str, Any]) -> dict[str, Any]:
