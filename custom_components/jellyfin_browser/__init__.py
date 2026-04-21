@@ -38,6 +38,7 @@ from .const import (
     SERVICE_GET_LIVE_TV_CHANNELS,
     SERVICE_GET_LIVE_TV_PROGRAMS,
     SERVICE_PLAY_ON_HOME_ASSISTANT_DEVICE,
+    SERVICE_PLAY_SELECTED_CHANNEL_ON_HOME_ASSISTANT_DEVICE,
     SERVICE_PLAY_ON_DEVICE,
     SERVICE_REFRESH,
 )
@@ -171,6 +172,40 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             blocking=True,
         )
 
+    async def async_handle_play_selected_channel_on_home_assistant_device(call: ServiceCall) -> None:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        entity_ids = _resolve_target_entity_ids(call)
+        if not entity_ids:
+            if call.data.get(ATTR_MEDIA_PLAYER_ENTITY_ID):
+                entity_ids = [call.data[ATTR_MEDIA_PLAYER_ENTITY_ID]]
+            else:
+                raise HomeAssistantError("Target a Home Assistant media_player or provide media_player_entity_id.")
+
+        channel_id = _get_selected_channel_id(hass, coordinator.entry.entry_id)
+        if not channel_id:
+            raise HomeAssistantError("No Jellyfin channel is currently selected.")
+
+        item = await coordinator.async_get_item(channel_id)
+        stream_url, media_type = coordinator.client.build_stream_url(item)
+
+        await hass.services.async_call(
+            MEDIA_PLAYER_DOMAIN,
+            SERVICE_PLAY_MEDIA,
+            {
+                ATTR_MEDIA_CONTENT_ID: stream_url,
+                ATTR_MEDIA_CONTENT_TYPE: media_type,
+                "extra": {
+                    "metadata": {
+                        "metadataType": 0,
+                        "title": item.get("Name"),
+                        "images": [],
+                    }
+                },
+            },
+            target={"entity_id": entity_ids},
+            blocking=True,
+        )
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_REFRESH,
@@ -251,6 +286,17 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             }
         ),
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PLAY_SELECTED_CHANNEL_ON_HOME_ASSISTANT_DEVICE,
+        async_handle_play_selected_channel_on_home_assistant_device,
+        schema=vol.Schema(
+            {
+                vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+                vol.Optional(ATTR_MEDIA_PLAYER_ENTITY_ID): cv.entity_id,
+            }
+        ),
+    )
 
 
 def _get_coordinator(hass: HomeAssistant, config_entry_id: str | None) -> JellyfinBrowserCoordinator:
@@ -294,6 +340,19 @@ def _resolve_target_entity_ids(call: ServiceCall) -> list[str]:
     if isinstance(entity_ids, str):
         return [entity_ids]
     return list(entity_ids)
+
+
+def _get_selected_channel_id(hass: HomeAssistant, entry_id: str) -> str | None:
+    """Look up the current channel selected by the integration's select entity."""
+    registry = async_get_entity_registry(hass)
+    entity_id = registry.async_get_entity_id("select", DOMAIN, f"{entry_id}_channel_picker")
+    if not entity_id:
+        return None
+
+    state = hass.states.get(entity_id)
+    if not state:
+        return None
+    return state.attributes.get("selected_channel_id")
 
 
 def _serialize_item(item: dict[str, Any]) -> dict[str, Any]:

@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "jellyfin_browser"
-PLATFORMS = ["sensor", "media_player"]
+PLATFORMS = ["sensor", "media_player", "select"]
 
 CONF_API_KEY = "api_key"
 CONF_SERVER_URL = "server_url"
@@ -21,6 +21,7 @@ SERVICE_GET_DEVICES = "get_devices"
 SERVICE_GET_LIVE_TV_CHANNELS = "get_live_tv_channels"
 SERVICE_GET_LIVE_TV_PROGRAMS = "get_live_tv_programs"
 SERVICE_PLAY_ON_HOME_ASSISTANT_DEVICE = "play_on_home_assistant_device"
+SERVICE_PLAY_SELECTED_CHANNEL_ON_HOME_ASSISTANT_DEVICE = "play_selected_channel_on_home_assistant_device"
 SERVICE_PLAY_ON_DEVICE = "play_on_device"
 SERVICE_REFRESH = "refresh"
 

@@ -6,6 +6,7 @@ Home Assistant custom integration for browsing Jellyfin content, Live TV, and ca
 - Config flow for Jellyfin server URL and API key
 - Library summary sensor and cast-device summary sensor
 - Live TV summary sensor plus Live TV channel and program services
+- A Home Assistant `select` entity containing all Live TV channels
 - Services to list content and active cast-capable devices
 - `media_player` entities for remote-controllable Jellyfin sessions
 
@@ -29,6 +30,7 @@ The setup wizard asks for:
 - `jellyfin_browser.get_live_tv_programs`
 - `jellyfin_browser.play_on_device`
 - `jellyfin_browser.play_on_home_assistant_device`
+- `jellyfin_browser.play_selected_channel_on_home_assistant_device`
 
 ## Google Cast
 For Chromecast and other Home Assistant `media_player` targets, use `jellyfin_browser.play_on_home_assistant_device`.
@@ -46,10 +48,10 @@ data:
 ## Dashboard Idea
 One simple Lovelace approach is:
 - an `entities` card showing your Google Cast `media_player.*` entities
-- a Markdown or button card listing favorite channel/item ids
-- a script or action button that calls `jellyfin_browser.play_on_home_assistant_device`
+- the `select.*channel_picker` entity from this integration
+- a button that calls `jellyfin_browser.play_selected_channel_on_home_assistant_device`
 
-This integration does not yet ship a custom browse card, but the new direct-play service is designed so you can build a dashboard around normal Home Assistant buttons, scripts, and helpers.
+This integration does not yet ship a custom browse card, but the channel picker plus direct-play services are designed so you can build a dashboard around normal Home Assistant entities, buttons, scripts, and helpers.
 
 A ready-to-edit Lovelace example is included at [examples/lovelace_cast_example.yaml](/Users/dkr/RiderProjects/direct-puma-cache-api/jellyfin-browser/examples/lovelace_cast_example.yaml).
 

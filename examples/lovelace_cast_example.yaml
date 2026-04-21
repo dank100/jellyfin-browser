@@ -12,21 +12,21 @@ views:
           3. Replace the example `item_id` values with your own Jellyfin ids.
 
       - type: entities
-        title: Cast Targets
+        title: Cast Targets and Channel Picker
         entities:
           - media_player.living_room_tv
           - media_player.bedroom_speaker
+          - select.jellyfin_channel_picker
 
       - type: vertical-stack
         cards:
           - type: button
-            name: Play Channel 1 on Living Room TV
+            name: Play Selected Channel on Living Room TV
             icon: mdi:television-play
             tap_action:
               action: call-service
-              service: jellyfin_browser.play_on_home_assistant_device
+              service: jellyfin_browser.play_selected_channel_on_home_assistant_device
               service_data:
-                item_id: "REPLACE_WITH_CHANNEL_ID"
                 media_player_entity_id: media_player.living_room_tv
           - type: button
             name: Play Favorite Movie on Living Room TV

@@ -108,3 +108,17 @@ play_on_home_assistant_device:
       name: Item id
       description: Jellyfin item id or live TV channel id to play.
       required: true
+
+play_selected_channel_on_home_assistant_device:
+  name: Play selected channel on Home Assistant device
+  description: Play the currently selected Jellyfin channel on a Home Assistant media_player such as Chromecast.
+  target:
+    entity:
+      domain: media_player
+  fields:
+    config_entry_id:
+      name: Config entry id
+      description: Needed only if more than one Jellyfin Browser entry is configured.
+    media_player_entity_id:
+      name: Media player entity id
+      description: Optional if you target a media_player entity directly.
